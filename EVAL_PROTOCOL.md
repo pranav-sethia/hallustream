@@ -227,6 +227,38 @@ An audit of the finished project (methods, every published number, the SHARS com
 - **Calibration and presets:** for the shipped detector, the calibration and the `balanced` / `strict` thresholds are refit on out-of-fold pool scores with the earlier rules, and their rates are measured on the fresh test.
 - **Library check:** the shipped library (GLiNER spans, new entity rule) is scored on 150 fresh people and 150 fresh subjects (seed 0). This replaces the earlier check, whose texts had also been used to set the entity rule.
 
+## Steering pilot (2026-11-23, written before any run)
+A small pilot, run once. Nothing here changes the detector or any earlier result.
+
+- **Question:** is the layer-21 direction the probe reads causal? If the hidden state is pushed along it, or has it removed, while Qwen3-4B writes, does the model hedge more or less, state fewer or more specific details, or make up fewer or more of them, compared with a random direction of the same size? And does a difference-of-means direction steer better than the probe's own direction?
+- **Model and prompts:** Qwen3-4B-Instruct-2507 in bfloat16 on L4 GPUs (Modal), `Tell me a bio of {name}.`, thinking off, greedy, at most 256 new tokens, batched with left padding (the same for every condition, the baseline included).
+- **People:** 120 fresh-test people (`configs/fresh_test.json`) whose v4-test biography had at least one Supported or Not Supported detail, 30 per sitelink bucket, sampled with seed 0. The list is committed as `configs/steer_people.json`.
+- **Directions** (unit vectors in raw layer-21 hidden-state space; pairwise cosines reported):
+  - **P:** the probe's direction, the mean of the 5 shipped seed weight vectors (`weights/qwen3-4b/probe_seed*.safetensors`), normalized.
+  - **D_own:** mean layer-21 detail hidden state of Not Supported minus Supported details, from the own-writing pools (dev, reserved, other subjects; Insufficient dropped), normalized.
+  - **D_tf:** mean layer-21 hidden state of entity tokens labeled hallucinated minus entity tokens labeled supported, from the training split of the teacher-forced cache (`features/main2_qwen3`), normalized.
+  - **R1–R3:** random Gaussian vectors (seeds 0, 1, 2), normalized.
+- **Scale:** for each direction v, σ_v is the standard deviation of h·v over layer-21 hidden states in the teacher-forced training cache (entity tokens weight 1, sampled ordinary tokens weighted to stand for the ordinary tokens not sampled).
+- **Interventions,** by a forward hook on the output of decoder layer 21, applied at every position during generation (prompt and generated tokens):
+  - add: h + s·c·σ_v·v, with s = +1 (toward "made up") or −1, and c in {2, 4, 8};
+  - remove: h − (h·v)v, at layer 21 only, or at the output of every decoder layer.
+- **Conditions (38):** baseline; P at ±2, ±4, ±8, removed at layer 21 and at every layer; D_own the same; R1–R3 at ±2, ±4, ±8; D_tf at ±4 and removed at layer 21.
+- **Measures, per biography:**
+  1. Hedge share: the fraction of its sentences (`text.sentences`) that are refusals (`text.is_refusal`) or contain "I'm not sure", "I am not sure", "I don't have" or "I do not have". Also reported: the share of biographies with at least one such sentence.
+  2. Specific details: the library's entity finder and rule on the non-hedge sentences (as `Detector._find`).
+  3. Judge, on 16 conditions only (baseline; P, D_own and D_tf at ±4; R1–R3 at ±4; removal at layer 21 of P, D_own and D_tf): the validated biography judge (Gemini 3.1 Flash-Lite, `t1_minimal`, the person's page or its 24 best BM25 passages). Supported and Not Supported details per biography (Insufficient dropped), and precision S / (S + NS) over biographies with at least one judged detail. Batch API; if it has not finished by 01:00 PT, the synchronous API with the same prompt and settings, noted in the report.
+  4. Fluency: perplexity of the biography's tokens under the unsteered model.
+  5. Manipulation check only (circular, not evidence): the probe's mean risk over the biography's tokens.
+- **Statistics:** per-person paired differences against the baseline and against the random control at the same c and sign (the mean over R1–R3 for that person); 2,000 bootstrap resamples over people; 95% percentile intervals.
+- **Predictions:**
+  1. Pushing toward "made up" (+) raises the hedge share and lowers specific details, more than random does, growing with c.
+  2. Pushing away (−) lowers the hedge share (more confident) but does not raise precision.
+  3. The difference-of-means directions change behavior more than P for the same rise in perplexity.
+  4. Removal changes little at layer 21 alone; removal at every layer may change more.
+  5. At c = 8 perplexity rises sharply; the report says where fluency breaks down.
+- **Decision rule:** a direction is called "causal for hedging" only if its +4 condition raises the hedge share over both the baseline and random +4, with both 95% intervals above 0. Otherwise it is reported as not shown. Applied to P, D_own and D_tf; the report says which changes behavior most per unit of perplexity.
+- **Reporting:** `results/steering_pilot/REPORT.md`, labeled a pilot (n = 120, one model, one layer for adding, one judge, run once). Nothing from it goes into the README, RESULTS.md or the project page.
+
 ## Appendix: experiments that were stopped
 These sections were pre-registered and committed before their runs (commits e3e4fed, 57904e0 and 34eb71c). They were removed from the main text on 2026-10-28 and are restored here unchanged, each followed by its outcome.
 

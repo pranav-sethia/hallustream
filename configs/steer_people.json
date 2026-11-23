@@ -1,0 +1,485 @@
+{
+ "note": "120 fresh-test people for the steering pilot (EVAL_PROTOCOL.md, Steering pilot): 30 per sitelink bucket, seed 0, among those whose v4-test biography had at least one Supported or Not Supported detail.",
+ "people": [
+  {
+   "name": "Leal Mack",
+   "bucket": 0
+  },
+  {
+   "name": "Linus Maurer",
+   "bucket": 0
+  },
+  {
+   "name": "Armin B\u00fcchel",
+   "bucket": 0
+  },
+  {
+   "name": "Ivan Stanev (rower)",
+   "bucket": 0
+  },
+  {
+   "name": "Okezie Alozie",
+   "bucket": 0
+  },
+  {
+   "name": "Moqut Ruffins",
+   "bucket": 0
+  },
+  {
+   "name": "Leo P. Carlin",
+   "bucket": 0
+  },
+  {
+   "name": "John Saxon (educator)",
+   "bucket": 0
+  },
+  {
+   "name": "Monica Garza",
+   "bucket": 0
+  },
+  {
+   "name": "Ksawery Zakrzewski",
+   "bucket": 0
+  },
+  {
+   "name": "Ruggier Trofeo",
+   "bucket": 0
+  },
+  {
+   "name": "Harry Lionel Churchill",
+   "bucket": 0
+  },
+  {
+   "name": "Neil R. McMillen",
+   "bucket": 0
+  },
+  {
+   "name": "Duenuge Disan Pedris",
+   "bucket": 0
+  },
+  {
+   "name": "Jirina Prekop",
+   "bucket": 0
+  },
+  {
+   "name": "Theodore A. Kiesselbach",
+   "bucket": 0
+  },
+  {
+   "name": "Danilo Kunze",
+   "bucket": 0
+  },
+  {
+   "name": "Isao Noda",
+   "bucket": 0
+  },
+  {
+   "name": "Rafael di Tella",
+   "bucket": 0
+  },
+  {
+   "name": "Edward Williams (died c. 1594)",
+   "bucket": 0
+  },
+  {
+   "name": "Joshua ibn Shuaib",
+   "bucket": 0
+  },
+  {
+   "name": "Sir Francis Wheler, 10th Baronet",
+   "bucket": 0
+  },
+  {
+   "name": "Chidi Oparaojiaku",
+   "bucket": 0
+  },
+  {
+   "name": "Ken Keller (American football)",
+   "bucket": 0
+  },
+  {
+   "name": "Michael Perkins (poet)",
+   "bucket": 0
+  },
+  {
+   "name": "Rock Scully",
+   "bucket": 0
+  },
+  {
+   "name": "Tryphena Sparks",
+   "bucket": 0
+  },
+  {
+   "name": "Louis Favre (Switzerland footballer)",
+   "bucket": 0
+  },
+  {
+   "name": "Karen M. Williams",
+   "bucket": 0
+  },
+  {
+   "name": "Harry Falk (director)",
+   "bucket": 0
+  },
+  {
+   "name": "Richard Harbert Smith",
+   "bucket": 1
+  },
+  {
+   "name": "Maurice Glasman, Baron Glasman",
+   "bucket": 1
+  },
+  {
+   "name": "Liu Xiong",
+   "bucket": 1
+  },
+  {
+   "name": "Osmar Leguizam\u00f3n",
+   "bucket": 1
+  },
+  {
+   "name": "Giovanni Fiore",
+   "bucket": 1
+  },
+  {
+   "name": "Alexandros Kalogeris",
+   "bucket": 1
+  },
+  {
+   "name": "\u014ckido Moriemon",
+   "bucket": 1
+  },
+  {
+   "name": "Alec Skempton",
+   "bucket": 1
+  },
+  {
+   "name": "Anatole Kitain",
+   "bucket": 1
+  },
+  {
+   "name": "Jutta Jokiranta",
+   "bucket": 1
+  },
+  {
+   "name": "Susan James (philosopher)",
+   "bucket": 1
+  },
+  {
+   "name": "Abhimanyu Rana",
+   "bucket": 1
+  },
+  {
+   "name": "Steve Hanley (rugby union)",
+   "bucket": 1
+  },
+  {
+   "name": "Mosharraf Karim",
+   "bucket": 1
+  },
+  {
+   "name": "Hirooki Goto",
+   "bucket": 1
+  },
+  {
+   "name": "Gaioz Devdariani",
+   "bucket": 1
+  },
+  {
+   "name": "Hermann Maa\u00df",
+   "bucket": 1
+  },
+  {
+   "name": "Alpha Lansana",
+   "bucket": 1
+  },
+  {
+   "name": "David Meerman Scott",
+   "bucket": 1
+  },
+  {
+   "name": "Rob Bailey (cricketer)",
+   "bucket": 1
+  },
+  {
+   "name": "Dorothea Neff",
+   "bucket": 1
+  },
+  {
+   "name": "Ecem Al\u0131c\u0131",
+   "bucket": 1
+  },
+  {
+   "name": "Bo\u010dek I of Pod\u011bbrady",
+   "bucket": 1
+  },
+  {
+   "name": "Ramata Diakit\u00e9 (basketball)",
+   "bucket": 1
+  },
+  {
+   "name": "Loukas Sideras",
+   "bucket": 1
+  },
+  {
+   "name": "Tanja Milanovi\u0107",
+   "bucket": 1
+  },
+  {
+   "name": "Ana Mar\u00eda Rodas",
+   "bucket": 1
+  },
+  {
+   "name": "Henrique Trevisan",
+   "bucket": 1
+  },
+  {
+   "name": "Mike Carr (musician)",
+   "bucket": 1
+  },
+  {
+   "name": "Angelo Mozilo",
+   "bucket": 1
+  },
+  {
+   "name": "Harri Moora",
+   "bucket": 2
+  },
+  {
+   "name": "Mathias Normann",
+   "bucket": 2
+  },
+  {
+   "name": "Hansj\u00f6rg Wyss",
+   "bucket": 2
+  },
+  {
+   "name": "Robert Fayrfax",
+   "bucket": 2
+  },
+  {
+   "name": "Branislav Konr\u00e1d",
+   "bucket": 2
+  },
+  {
+   "name": "\u00c7i\u00e7ek Hatun",
+   "bucket": 2
+  },
+  {
+   "name": "Izates II",
+   "bucket": 2
+  },
+  {
+   "name": "Marco Tullio Giordana",
+   "bucket": 2
+  },
+  {
+   "name": "Ezekiel the Tragedian",
+   "bucket": 2
+  },
+  {
+   "name": "Petre S. Aurelian",
+   "bucket": 2
+  },
+  {
+   "name": "William Mulready",
+   "bucket": 2
+  },
+  {
+   "name": "Orest Kiprensky",
+   "bucket": 2
+  },
+  {
+   "name": "Giovanni Bramucci",
+   "bucket": 2
+  },
+  {
+   "name": "Kadr\u00e9 D\u00e9sir\u00e9 Ou\u00e9draogo",
+   "bucket": 2
+  },
+  {
+   "name": "Bed\u0159ich Schejbal",
+   "bucket": 2
+  },
+  {
+   "name": "Pawe\u0142 Holsza\u0144ski",
+   "bucket": 2
+  },
+  {
+   "name": "Jimmy Dawkins",
+   "bucket": 2
+  },
+  {
+   "name": "H\u1ed3 Xu\u00e2n H\u01b0\u01a1ng",
+   "bucket": 2
+  },
+  {
+   "name": "Nguy\u1ec5n Th\u1ecb \u0110\u1ecbnh",
+   "bucket": 2
+  },
+  {
+   "name": "Franco Grillini",
+   "bucket": 2
+  },
+  {
+   "name": "Zden\u011bk Nehoda",
+   "bucket": 2
+  },
+  {
+   "name": "David Marshall Lang",
+   "bucket": 2
+  },
+  {
+   "name": "Denis Golovanov",
+   "bucket": 2
+  },
+  {
+   "name": "Richard Crossman",
+   "bucket": 2
+  },
+  {
+   "name": "Aleksandar Ignjovski",
+   "bucket": 2
+  },
+  {
+   "name": "Phil Morris (actor)",
+   "bucket": 2
+  },
+  {
+   "name": "George Baldock",
+   "bucket": 2
+  },
+  {
+   "name": "Kumeko Urabe",
+   "bucket": 2
+  },
+  {
+   "name": "Aqsunqur al-Bursuqi",
+   "bucket": 2
+  },
+  {
+   "name": "Sofka Popova",
+   "bucket": 2
+  },
+  {
+   "name": "Famke Janssen",
+   "bucket": 3
+  },
+  {
+   "name": "Georg Philipp Telemann",
+   "bucket": 3
+  },
+  {
+   "name": "Anne Francis",
+   "bucket": 3
+  },
+  {
+   "name": "Christoph Waltz",
+   "bucket": 3
+  },
+  {
+   "name": "Olga Rypakova",
+   "bucket": 3
+  },
+  {
+   "name": "Tony Hibbert",
+   "bucket": 3
+  },
+  {
+   "name": "Juan Gris",
+   "bucket": 3
+  },
+  {
+   "name": "Tom Clancy",
+   "bucket": 3
+  },
+  {
+   "name": "Joey Barton",
+   "bucket": 3
+  },
+  {
+   "name": "Jean Giono",
+   "bucket": 3
+  },
+  {
+   "name": "Pentala Harikrishna",
+   "bucket": 3
+  },
+  {
+   "name": "Tony Tan",
+   "bucket": 3
+  },
+  {
+   "name": "Pope Stephen VI",
+   "bucket": 3
+  },
+  {
+   "name": "Shoji Jo",
+   "bucket": 3
+  },
+  {
+   "name": "Manuel Castells",
+   "bucket": 3
+  },
+  {
+   "name": "Louise Nevelson",
+   "bucket": 3
+  },
+  {
+   "name": "Melanie Oudin",
+   "bucket": 3
+  },
+  {
+   "name": "Probus (emperor)",
+   "bucket": 3
+  },
+  {
+   "name": "Ottmar Walter",
+   "bucket": 3
+  },
+  {
+   "name": "Henri Konan B\u00e9di\u00e9",
+   "bucket": 3
+  },
+  {
+   "name": "Annie Cordy",
+   "bucket": 3
+  },
+  {
+   "name": "Guillaume Brune",
+   "bucket": 3
+  },
+  {
+   "name": "Leelee Sobieski",
+   "bucket": 3
+  },
+  {
+   "name": "Bridget of Sweden",
+   "bucket": 3
+  },
+  {
+   "name": "John Churchill, 1st Duke of Marlborough",
+   "bucket": 3
+  },
+  {
+   "name": "Lambert of Italy",
+   "bucket": 3
+  },
+  {
+   "name": "Lita Ford",
+   "bucket": 3
+  },
+  {
+   "name": "Gustaf Dal\u00e9n",
+   "bucket": 3
+  },
+  {
+   "name": "Peter Agre",
+   "bucket": 3
+  },
+  {
+   "name": "C\u00e9dric Villani",
+   "bucket": 3
+  }
+ ]
+}
