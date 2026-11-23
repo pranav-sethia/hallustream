@@ -1,0 +1,69 @@
+{
+ "note": "16 calibration people for the steering pilot (EVAL_PROTOCOL.md, Steering pilot, amendment): 4 per sitelink bucket, seed 1, none of configs/steer_people.json; used only to pick each direction's main level from fluency.",
+ "people": [
+  {
+   "name": "Cristina Kotz Cornejo",
+   "bucket": 0
+  },
+  {
+   "name": "Lionel Frederick Lee",
+   "bucket": 0
+  },
+  {
+   "name": "Tuanku Abbas",
+   "bucket": 0
+  },
+  {
+   "name": "Thomas Henry Carter (soldier)",
+   "bucket": 0
+  },
+  {
+   "name": "Robert Perrier",
+   "bucket": 1
+  },
+  {
+   "name": "Alexander Petrov (figure skater)",
+   "bucket": 1
+  },
+  {
+   "name": "Deborah Blum",
+   "bucket": 1
+  },
+  {
+   "name": "Anna Zofia Sapieha",
+   "bucket": 1
+  },
+  {
+   "name": "Rhenzy Feliz",
+   "bucket": 2
+  },
+  {
+   "name": "Povilas Vanagas",
+   "bucket": 2
+  },
+  {
+   "name": "Raimonds Pauls",
+   "bucket": 2
+  },
+  {
+   "name": "Louis Ginzberg",
+   "bucket": 2
+  },
+  {
+   "name": "Simon Vestdijk",
+   "bucket": 3
+  },
+  {
+   "name": "Erika Mann",
+   "bucket": 3
+  },
+  {
+   "name": "Buckethead",
+   "bucket": 3
+  },
+  {
+   "name": "Lee Dong-gook",
+   "bucket": 3
+  }
+ ]
+}
