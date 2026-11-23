@@ -2,14 +2,15 @@
 
 **Pilot, run once on 2026-11-23.** n = 120 people, one model (Qwen3-4B-Instruct-2507), one layer (21) for adding, one judge. Pre-registered in `EVAL_PROTOCOL.md` ("Steering pilot", commit 28bdd66), amended before any run (49b9ca9) and again after a 2-person smoke test, before any calibration or main output (129c456).
 
-**Status:** everything below that needs no labels is final. The fact-checker labels (Gemini Batch API, 2,280 biographies, submitted 07:05 PT) were still running at 09:40 PT; their section is added when they land.
+**Status:** final. The fact-checker labels (Gemini Batch API, 2,280 biographies, submitted 07:05 PT, done 09:50 PT, about $1.76) are in "What the fact checker says" below.
 
 ## The result in brief
 
 - **Directions built from the model's own representation of "this detail is made up" are causal levers on how much the model commits to facts.** Pushing the layer-21 state toward "made up" makes Qwen3-4B state fewer specific details; pushing away makes it state more and stop hedging. The effect grows with the push, appears at both levels where text stays fluent, and is absent for random directions of the same size.
 - **The probe's own weight vector is a much weaker lever than its activation pattern.** The probe's weights (a linear *filter*) point almost nowhere near where the hidden state actually differs between made-up and true details (cosine 0.13 and 0.25 with the two difference-of-means directions). Its pattern Σw points much closer (0.52 and 0.56), and steers like the difference-of-means directions do. This is the filter-versus-pattern distinction (Haufe et al., 2014), shown on a hallucination probe.
 - **The pre-registered decision rule ("causal for hedging") passed for the probe's pattern only.** Pushing toward "made up" mostly makes the model *say less*, not *say "I'm not sure"* more. The clear hedging effect is in the other direction: pushing away from "made up" removes it.
-- **Probe-gated steering did nothing.** Pushing only where the probe fired (about 2% of positions) changed nothing measurable: by the time a made-up token is flagged, it has already been written.
+- **The lever controls how much the model commits, not whether it is right.** Pushing toward "made up" removes made-up and true details in about the same proportion, so precision does not change. Pushing away adds made-up details (vs random).
+- **Probe-gated steering changed no label-free measure.** Pushing only where the probe fired (about 2% of positions) left hedging and detail counts unchanged: by the time a made-up token is flagged, it has already been written. The fact checker shows a small drop in made-up details, a hint worth testing but not a finding (no random control, one of many comparisons).
 
 ![Dose-response](dose_response.png)
 
@@ -80,6 +81,26 @@ Baseline hedge share 0.374.
 
 **Gated pushes** (P or D_own added only where the probe's token probability ≥ 0.5; fired on about 2% of positions): no measurable change at ⅛U or ¼U.
 
+## What the fact checker says (19 conditions, 2,280 biographies)
+
+The validated judge labels each detail about the person Supported or Not Supported against their Wikipedia page (1 of 2,280 answers could not be parsed). At baseline a biography has 2.26 supported and 4.14 unsupported details, precision 0.23 (over biographies with at least one judged detail).
+
+| ⅛U push | Supported, vs baseline | Unsupported, vs baseline | Unsupported, vs random | Precision, vs baseline |
+| --- | --- | --- | --- | --- |
+| P_pat + | −0.38 [−0.72, −0.07] | −1.13 [−1.81, −0.50] | −0.87 [−1.34, −0.40] | −0.02 [−0.07, +0.03] |
+| D_own + | −0.49 [−0.86, −0.14] | −0.77 [−1.39, −0.15] | −0.50 [−1.03, +0.06] | −0.03 [−0.09, +0.03] |
+| D_tf + | −0.53 [−0.92, −0.14] | −1.12 [−1.65, −0.62] | −0.86 [−1.28, −0.45] | −0.02 [−0.07, +0.04] |
+| P + | −0.23 [−0.68, +0.17] | −1.02 [−1.57, −0.51] | −0.76 [−1.18, −0.37] | +0.02 [−0.03, +0.07] |
+| P_pat − | +0.22 [−0.23, +0.66] | +0.28 [−0.42, +0.96] | +0.94 [+0.46, +1.50] | +0.05 [−0.00, +0.10] |
+| D_own − | +0.56 [+0.06, +1.06] | +0.52 [−0.17, +1.27] | +1.18 [+0.67, +1.70] | +0.08 [+0.02, +0.13] |
+| D_tf − | +0.41 [−0.03, +0.88] | +0.38 [−0.29, +1.09] | +1.05 [+0.59, +1.59] | +0.05 [+0.00, +0.10] |
+| P − | +0.40 [−0.01, +0.83] | −0.02 [−0.57, +0.55] | +0.65 [+0.17, +1.12] | +0.04 [−0.01, +0.09] |
+
+- **Toward "made up":** 19–27% fewer unsupported details (−0.8 to −1.1 of 4.1) and 17–23% fewer supported ones (−0.4 to −0.5 of 2.3), counting only the three directions built from the "made up" signal. Precision does not move. The model says less; it does not get more accurate. This is what steering on a "do I know this?" signal should do if it cannot add knowledge.
+- **Away from "made up":** more of both. Against random at the same push there are clearly more unsupported details (+0.9 to +1.2). Against the baseline the rise is smaller and not significant, because the random pushes away happen to lower unsupported counts a little. Precision does not fall, and for D_own it rises slightly (+0.08), consistent with the Guillaume Brune example: unlocking a hedged answer releases some true knowledge along with invented details. Precision here is over a slightly different set of biographies in each condition, so read it with care.
+- **Removal at layer 21:** P and D_own change nothing significant.
+- **Gated pushes (exploratory):** P-gated −0.62 [−0.99, −0.29] unsupported with precision +0.04 [+0.01, +0.09]; D_own-gated −0.48 [−0.86, −0.07], precision +0.04 [+0.00, +0.08]. Label-free measures did not move and there is no random control for gating, so this is a hint to test, not a result.
+
 ## Example: Guillaume Brune, a real Marshal of France
 
 - **Baseline:** "There is no widely known historical or public figure named **Guillaume Brune**… you may be thinking of **Jean-Baptiste Brune**…" (wrong: he existed)
@@ -94,7 +115,7 @@ Removing the model's "I don't know this" signal unlocked what it did know, and i
 1. The "made up" signal the probe detects corresponds to a direction the model *uses* to decide whether to commit to specific facts: turning it down makes the model write confident biographies of people it was declining to describe.
 2. Which vector you steer with matters. The probe's raw weights are a good detector but a poor lever; its pattern Σw, or a difference of means, is the lever.
 3. A probe-gated, token-level edit is too late for this behavior. The decision to commit happens before the first made-up token, so a gate would need to read the state earlier (at the subject name or the first sentence).
-4. What we do not know yet: whether pushing toward "made up" removes mostly false details (a precision gain) or true and false alike. That is what the judge labels answer.
+4. Pushing toward "made up" removes true and false details alike, so as a fixed push it buys abstention, not accuracy. A useful control needs a selective trigger: steer only when the model is about to state something it doesn't know. The token-level gate tried here fires too late; a gate on the subject or the first sentence is the next test.
 
 ## Caveats
 
