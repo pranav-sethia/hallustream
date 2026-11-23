@@ -6,7 +6,7 @@
 
 ## The result in brief
 
-- **Directions built from the model's own representation of "this detail is made up" are causal levers on how much the model commits to facts.** Pushing the layer-21 state toward "made up" makes Qwen3-4B state fewer specific details; pushing away makes it state more and stop hedging. The effect grows with the push, appears at both levels where text stays fluent, and is absent for random directions of the same size.
+- **Directions built from the model's own representation of "this detail is made up" are causal levers on how much the model commits to facts.** Pushing the layer-21 state toward "made up" makes Qwen3-4B state fewer specific details; pushing away makes it state more and stop hedging. The effect grows with the push, appears at both levels where text stays fluent, and is much smaller for random directions of the same size (at ⅛U the real directions move details by 2.0–3.0 from baseline; the three random ones by 0.1–1.7, and one of them, R1, by up to 3.4 at ¼U).
 - **The probe's own weight vector is a much weaker lever than its activation pattern.** The probe's weights (a linear *filter*) point almost nowhere near where the hidden state actually differs between made-up and true details (cosine 0.13 and 0.25 with the two difference-of-means directions). Its pattern Σw points much closer (0.52 and 0.56), and steers like the difference-of-means directions do. This is the filter-versus-pattern distinction (Haufe et al., 2014), shown on a hallucination probe.
 - **The pre-registered decision rule ("causal for hedging") passed for the probe's pattern only.** Pushing toward "made up" mostly makes the model *say less*, not *say "I'm not sure"* more. The clear hedging effect is in the other direction: pushing away from "made up" removes it.
 - **The lever controls how much the model commits, not whether it is right.** Pushing toward "made up" removes made-up and true details in about the same proportion, so precision does not change. Pushing away adds made-up details (vs random).
@@ -120,6 +120,7 @@ Removing the model's "I don't know this" signal unlocked what it did know, and i
 ## Caveats
 
 - Pilot: n = 120, one model, one layer for adding, one prompt template, run once, greedy.
+- Only three random directions. The intervals resample people, not directions, so they leave out how much the random baseline itself varies. R1 alone moved detail counts about half as much as the real directions and lowered the hedge share by 0.08 when pushed "+", so the P_pat hedging pass (+0.04 over baseline) is weak evidence. About 40% of the drop in unsupported details under "toward" pushes (−0.47 of −0.8 to −1.1) is what a random push of the same size does. The fix is 20 or more random directions.
 - "Specific details" also counts names offered when the model declines; the judge counts are the cleaner measure of claims about the subject.
 - The decision rule is on hedging; the strongest effects are on detail counts and on the "away" direction, which were measured and pre-registered as predictions but not as the decision rule.
 - Zero-removal of D_tf and P_pat shifts the mean projection, so the removal results are not clean "remove the information" tests.
