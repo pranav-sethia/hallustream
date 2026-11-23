@@ -85,7 +85,7 @@ def judge_counts(path: Path) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-METRICS = ["hedge_share", "any_hedge", "hedge_share_broad", "n_details", "n_words", "ppl",
+METRICS = ["hedge_share", "any_hedge", "hedge_share_broad", "n_details", "n_words", "ppl", "compression",
            "rep4", "probe_risk"]  # fmt: skip
 
 
