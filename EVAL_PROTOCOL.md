@@ -270,7 +270,7 @@ A small pilot, run once. Nothing here changes the detector or any earlier result
 - **Amendment 2 (2026-11-23, 05:25 PT, after a pipeline smoke test and before any calibration or main-run output):** the smoke test (2 of the calibration people, 5 conditions) showed that the fluency rule above cannot see degenerate text. "1000000…" and "currentPagecurrentPage…" both had perplexity near the baseline's (once a loop starts, the next token is easy to predict) and a repeated-4-gram share of 0 (a run with no spaces is one "word"). Fluency now also uses the compression ratio, the zlib-compressed size of the text over its size: a loop compresses to a few percent, while prose and short refusals do not. A level is fluent for a direction only if, for both signs, the median perplexity is at most 1.5× the baseline median and the mean compression ratio is at least 0.8× the baseline mean; the repeated-4-gram share is still reported but no longer used in the rule. An empty biography counts as not fluent in the calibration. The compression ratio is also reported in the main run.
 
 ## Experiment A: copied facts, frames and the clash with memory (2026-12-04, written before any run)
-Approved by Pranav on 2026-12-04 and committed before any of its runs. Stage 1 starts on 2026-12-12, not before. Nothing has been generated, scored or judged, and no new people have been looked up.
+Approved by Pranav on 2026-12-04 and committed before any of its runs. Runs start on Pranav's approval after this commit, one stage at a time (see Stages and checkpoints). At the time of this commit nothing has been generated, scored or judged, and no new people have been looked up.
 
 - **Questions:**
   1. The probe was trained only on details the model made up itself. Does it still flag a false detail that the model *copies*, from the user's message or from its own earlier text?
@@ -617,7 +617,7 @@ The 30/70 split is fixed before any score is read. v4 and v1 are not fitted here
 - **Exploratory results:** descriptive.
 
 ### Rules
-- Nothing starts before 2026-12-12.
+- Runs start on Pranav's approval after this section is committed, one stage at a time.
 - The stages run in the order above, with a pause for Pranav after stage 1 and stage 2.
 - Each set is scored once. No reruns or setting changes after outputs are seen. An arm with errors on more than 3% of its items is reported with the errors.
 - **Any good-looking result gets the hostile-reviewer check before it goes anywhere public:**
@@ -692,3 +692,4 @@ These sections were pre-registered and committed before their runs (commits e3e4
 - **2026-10-24 to 10-26:** amendments to the SHARS section, each dated in place and written before the outputs it concerns.
 - **2026-10-28** (commits 4b742a8, 9231977): the detect→fix, probe-reward, LoRA and double-check sections were removed from the main text, and the biography gate's pass rule "proceed with detect→fix on Qwen3-4B" became "proceed on Qwen3-4B". The sections are restored in the appendix above.
 - **2026-11-13:** this change log, the appendix and the follow-ups section were added, and the opening paragraph now points here. Two corrections to the SHARS section's description of decoding, found in the audit: (1) "then SHARS's temperature schedule" means the list 0, 0.5, 0.7, 0.9, 1.0, …, 1.9, and under the Following policy the temperature only moves to the next value after a repeated sentence, so almost every attempt (and the decomposition, question and rewrite calls) runs at the first value; SHARS's paper used 0.7. (2) SHARS's sampler skips the temperature step when it is 0, so the first token of a sentence is drawn at temperature 1 with top-k 20 and top-p 0.8 rather than greedily. Both apply to every arm alike.
+- **2026-12-04:** Experiment A section: the start date changed from "not before 2026-12-12" to "on Pranav's approval after the commit", before any of its runs. Nothing else changed.
