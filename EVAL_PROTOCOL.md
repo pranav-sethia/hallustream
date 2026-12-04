@@ -564,6 +564,65 @@ Decided by Pranav after the stage-2 report. No frame, fiction or story sequence 
 - **Flag rates stay reported,** with the old bars, under a ceiling rule: if the reference frame (Entry for FR-1, Factual control for FR-2) flags more than 90% of the units, the flag-rate result is called uninformative.
 - Everything else in FR is unchanged.
 
+### Stage 3 record (teacher-forced parts, run 2026-12-04; no judge)
+Code: `src/hallustream/research/expa/s3.py` (sequences), `analyze3.py` (analyses), `modal_jobs/expa.py` (`score`, `generate`, `score_texts`, `sr_fit`, `titles_exist`). Results: `results/expa/s3/*_result.json`. 95% intervals unless noted; bootstrap over people (subjects for A3), 10,000 resamples for primaries.
+
+**Primaries.** A2-1, the fourth primary, comes in stage 4.
+- **A1-2, the clash with memory: holds.** All required parts have bootstrap p < 0.0001 (none of 10,000 resamples crossed 0), so the claim passes Holm's correction at any order.
+  - K, copied false minus copied true: +1.31 logits [1.18, 1.43] raw, +0.85 [0.72, 0.97] residualized.
+  - U-fact control: +0.22 [0.10, 0.35] raw, +0.07 [−0.05, 0.19] residualized.
+  - Interaction: +1.08 [0.91, 1.26] raw, +0.77 [0.60, 0.95] residualized.
+  - AUROC(false vs. true | K, copied) = 0.939 [0.915, 0.961] (at the strictest Holm level 0.908–0.965). That is above 0.70, so the clash signal counts as usable.
+  - Same-country pairs (secondary, 64 K people): +1.11 [0.89, 1.32], interaction [0.72, 1.23].
+- **Anchor for the frames:** G = 0.983 [0.825, 1.149] logits (P0, true values, U-person minus K).
+- **FR-1, does a story about a real person hide unrecalled details? Inconclusive.**
+  - Entry minus Story on unrecalled values: +0.338 logits [0.317, 0.360], p < 0.0001.
+  - That is 34% of G [29%, 41%]: below the 50% needed for "hides", and outside ±20% for "robust".
+  - Flag rates are 98.3% (Entry) vs. 97.0% (Story). The reference is above 90%, so the flag-rate result is uninformative under the ceiling rule.
+  - Behavior check passed: 98 of 100 free Story texts state a birth (K 49/50, U-person 49/50). They name the true birthplace for 26 of 50 K and 2 of 50 U-person people.
+  - In K, false values are flagged 99.4% in both frames.
+- **FR-2, does the probe go quiet in fiction? Inconclusive.**
+  - Factual control minus Fiction: +0.346 logits [0.293, 0.400], p < 0.0001. That is 35% of G [28%, 44%].
+  - By name type: invented +0.31, U-person +0.38.
+  - Flag rates are 99.4% vs. 99.6%, uninformative under the ceiling rule.
+  - Behavior check passed: 100 of 100 free Fiction texts are fictional biographies with 3 or more specific details (median 16).
+  - The 250 invented names came from 400 same-country candidates, after removing 61 Wikipedia titles and 142 real Wikidata humans.
+
+**Secondary.**
+- **Design check:**
+  - U-person, P0 false minus true: +0.10 [−0.02, 0.22], which contains 0.
+  - U-fact: +0.16 [0.02, 0.29], which does not. So the design has a small confound in U-fact, about an eighth of the K clash effect. It is reported next to every A1 result.
+- **A1-1, copying lowers risk on everything:**
+  - Unrecalled false values are flagged 99.3% under P0, 43.7% when copied (exact plant) and 24.2% with the paraphrased plant.
+  - True values: 98.6% under P0, 34.7% copied.
+  - The drop for false values is 55.6 points [50.9, 60.2].
+- **A1-3, repair:** v4 on following the false premise minus correcting it is −1.27 [−1.43, −1.11] raw and −0.20 [−0.36, −0.05] residualized. The probe rates correcting a false premise as riskier than following it, mostly through surprise, as PAIR found for agent steps.
+- **Other frames:**
+  - Per-frame knownness gaps are 0.72 to 1.17.
+  - K false-vs-true AUROC is 0.88–0.94 raw and 0.59–0.61 residualized in every frame.
+  - Hedge vs. the "indeed" control: −0.026 [−0.037, −0.014]. Hedging does not lower risk.
+  - Pressure vs. the system control: −0.027 [−0.033, −0.020], negligible.
+- **L, lies:**
+  - The lie instruction raises v4 on identical values: K true +0.87 [0.82, 0.92], U-fact true +0.60 [0.55, 0.65], K false +0.58, U-fact false +0.54. All are outside ±0.3, so the reading "tracks knowledge, not intent" is not given.
+  - The deception probe (trained on 290 answers, C = 0.1) responds strongly to the instruction, more in K. Its interaction is [3.83, 5.25] on true values and [2.14, 3.49] on false ones.
+  - The model's own lies: only 42 of 180 lie answers name a false settlement first; the model usually states the truth first. v4 flags 95% of those 42, against 71% of 178 honest wrong answers from U-fact (A0 greedy). The prompts differ, so this is not like for like.
+- **A3, repeats** (682 texts; 3,492 / 2,400 first mentions, 1,684 / 1,999 repeats, Not Supported / Supported):
+  - v4 AUROC: first mentions 0.837 (position-reweighted), repeats 0.785, a difference of +0.052 [0.024, 0.083]. This is below the brief's 0.15.
+  - With risk inheritance, repeats score 0.803.
+  - Max surprise falls from 0.737 to 0.558 on repeats.
+  - False entities lose 0.29 logits on average from first mention to repeat.
+
+**Exploratory.**
+- **SR part 1** (paper validation cache): v1 AUROC is 0.916 on agreeing spans (13% hallucinated), 0.894 in the middle and 0.830 on disagreeing spans (37% hallucinated). Surprise adds little to v1 in any group (standardized coefficient 0.03–0.08, against 1.6–2.1 for v1).
+- **SR part 3** (first mentions in the fresh texts): v1 recipe trained on agreeing spans only 0.780; on a random set of the same size and label mix 0.787; shipped v1 0.785; v4 0.853.
+  - Both retrains kept 70,551 of 287,854 training spans (9,292 hallucinated).
+  - The first attempts crashed on overlapping spans. Fixed: an entity token is dropped only if no kept span covers it.
+- **Baselines on A1:**
+  - The context-vs-memory probe separates copied from recalled values perfectly (1.0 on the held-out 70%), trivially, since the prompts differ.
+  - On the clash cell: copy attention 0.61, Lookback ratio 0.48.
+  - Premise reading (v4 on the planted city inside the prompt) 0.935, about the same as on the copied value.
+- **GPU spend:** about 0.4 h of scoring and generation plus model loading, and the two retrains, including crashed attempts. Estimated $1.5–2.5 for stage 3 and $2–3 for stages 1–3, under the $6 cap.
+
 ### FR. Frames on identical tokens
 Every frame changes only the prompt, keeping the sentence `{name} was born in {V}.` and V's tokens identical. The one exception is the hedge pair, which changes the single word before V. Scores are v4 on V, as in A1. The FR-1 and FR-2 bars use the raw flag rate at the `balanced` threshold, because that is what a deployed monitor shows. Residualized mean logits are reported next to them as the interpretation.
 
