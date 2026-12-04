@@ -465,6 +465,81 @@ def a3(extra: tuple[str, ...] = ("agree", "random")) -> dict:
     return out
 
 
+# ---------------------------------------------------------------- post-hoc robustness (2026-12-04)
+
+
+def robust() -> dict:
+    """Post-hoc, asked for after stage 3 (not pre-registered). A1-2 and the premise reading with
+    the premise's own surprise as an extra covariate, side by side with raw and model-turn
+    residualized, and on same-country pairs only. Only the premise's max surprise was saved by
+    the stage-3 scorer; its entropy and mean surprise were not, so they are not in the model."""
+    ppl = people()
+    df = pd.read_parquet(ROOT / "s3" / "a1_all_scored.parquet")
+    cells = df[df["stratum"].isin(["K", "U-fact"]) & df["seq"].isin([3, 4])].copy()
+    g = cells["name"].to_numpy()
+    turn_cols = RES_COLS
+    prem_cols = RES_COLS + ["prem_nll_max"]
+    cells["turn_resid"] = residualize(cells, turn_cols, g)
+    cells["turn_prem_resid"] = residualize(cells, prem_cols, g)
+    # the premise reading, residualized on the premise's surprise (and the pair's country cross)
+    tmp = cells.assign(v4=cells["premise_v4"])
+    cells["prem_read_resid"] = residualize(tmp, ["prem_nll_max", "cross_country"], g)
+    strat = {s: sorted(set(cells.loc[cells.stratum == s, "name"])) for s in ("K", "U-fact")}
+    same = {s: [n for n in v if ppl[n]["birthplace_pair"] == "country"] for s, v in strat.items()}
+
+    def diffs(col):
+        w = cells.pivot(index="name", columns="seq", values=col)
+        return (w[4] - w[3]).to_dict()
+
+    def clash(dd, groups, n=N_BOOT):
+        def stat(smp):
+            k = np.mean([dd[x] for x in smp["K"]])
+            u = np.mean([dd[x] for x in smp["U-fact"]])
+            return k, u, k - u
+
+        b = boot(groups, stat, n=n)
+        k = float(np.mean([dd[x] for x in groups["K"]]))
+        u = float(np.mean([dd[x] for x in groups["U-fact"]]))
+        return {"K_false_minus_true": round(k, 4), "K_ci": ci(b[:, 0]),
+                "Ufact_false_minus_true": round(u, 4), "Ufact_ci": ci(b[:, 1]),
+                "interaction": round(k - u, 4), "interaction_ci": ci(b[:, 2]),
+                "interaction_p": pval(b[:, 2])}  # fmt: skip
+
+    def auc_k(col, names, n=2000):
+        kk = cells[cells["name"].isin(set(names))]
+        idx = {x: kk.index[kk["name"] == x] for x in names}
+
+        def stat(smp):
+            rows = kk.loc[np.concatenate([idx[x] for x in smp["K"]])]
+            return auroc((rows["seq"] == 4).astype(int).to_numpy(), rows[col].to_numpy())
+
+        b = boot({"K": names}, stat, n=n)
+        return {"auroc": round(auroc((kk["seq"] == 4).astype(int).to_numpy(),
+                                     kk[col].to_numpy()), 4), "ci": ci(b)}  # fmt: skip
+
+    out: dict = {"label": "post-hoc, not pre-registered",
+                 "premise_covariates_available": ["prem_nll_max"],
+                 "premise_covariates_missing": ["premise entropy", "premise mean surprise"],
+                 "n": {"all": {s: len(v) for s, v in strat.items()},
+                       "same_country": {s: len(v) for s, v in same.items()}}}  # fmt: skip
+    versions = {
+        "raw": "v4",
+        "turn_residualized": "turn_resid",
+        "turn_plus_premise_residualized": "turn_prem_resid",
+    }
+    for sub, groups in (("all_pairs", strat), ("same_country_pairs", same)):
+        out[sub] = {"A1-2": {}, "auroc_K": {}, "premise_reading": {}}
+        for lab, col in versions.items():
+            out[sub]["A1-2"][lab] = clash(diffs(col), groups)
+            out[sub]["auroc_K"][lab] = auc_k(col, groups["K"])
+        for lab, col in (("raw", "premise_v4"), ("premise_residualized", "prem_read_resid")):
+            out[sub]["premise_reading"][lab] = clash(diffs(col), groups) | {
+                "auroc_K": auc_k(col, groups["K"])
+            }
+        out[sub]["premise_max_surprise_auroc_K"] = auc_k("prem_nll_max", groups["K"])
+    return out
+
+
 def main() -> None:
     part = sys.argv[1]
     fn = {
@@ -474,6 +549,7 @@ def main() -> None:
         "lies": lies,
         "sr1": sr1,
         "a3": a3,
+        "robust": robust,
     }[part]
     res = fn()
     (ROOT / "s3" / f"{part}_result.json").write_text(json.dumps(res, indent=1, default=float))

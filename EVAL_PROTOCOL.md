@@ -623,6 +623,36 @@ Code: `src/hallustream/research/expa/s3.py` (sequences), `analyze3.py` (analyses
   - Premise reading (v4 on the planted city inside the prompt) 0.935, about the same as on the copied value.
 - **GPU spend:** about 0.4 h of scoring and generation plus model loading, and the two retrains, including crashed attempts. Estimated $1.5–2.5 for stage 3 and $2–3 for stages 1–3, under the $6 cap.
 
+### Post-hoc robustness checks on A1-2 and the premise reading (2026-12-04, after stage 3; not pre-registered)
+Asked for by Pranav after the stage 3 report and run on cached stage 3 scores only, with no new model runs. Code: `analyze3.py robust`; result: `results/expa/s3/robust_result.json`. 10,000 resamples for the A1-2 differences, 2,000 for AUROCs. These checks do not change the pre-registered A1-2 verdict.
+- **Why:** copying makes the model-turn surprise low for both the true and the false value. Part of the clash could therefore be "surprise at reading the false city in the prompt", carried forward to the copy. The checks add the premise's own surprise as a covariate.
+- **Limit:** the stage 3 scorer saved only the **max surprise** of the planted value's tokens inside the prompt. It did not save their entropy or mean surprise. So the premise covariate is max surprise only; the entropy part of the request could not be done without a new run.
+- **Covariates:**
+  - "model-turn" means the pre-registered set: max and mean surprise, max entropy of the copied value, and the cross-country flag.
+  - "+ premise" adds the premise's max surprise.
+  - The premise reading itself is residualized on the premise's max surprise and the cross-country flag.
+- **A1-2, all pairs** (K 180, U-fact 180). K = K copied false minus copied true (logits):
+
+| Version | K | U-fact | Interaction | AUROC, K copied |
+|---|---|---|---|---|
+| Raw | +1.31 [1.18, 1.43] | +0.22 [0.10, 0.35] | +1.08 [0.91, 1.26] | 0.939 [0.915, 0.961] |
+| Model-turn residualized | +0.85 [0.72, 0.97] | +0.07 [−0.05, 0.19] | +0.77 [0.60, 0.95] | 0.831 [0.791, 0.870] |
+| + premise residualized | +0.47 [0.35, 0.59] | +0.06 [−0.07, 0.19] | +0.41 [0.24, 0.59] | 0.678 [0.629, 0.728] |
+
+- **Premise reading, all pairs:** raw K +1.48 [1.33, 1.63], interaction +1.32 [1.13, 1.51], AUROC 0.935 [0.909, 0.956]. Residualized on premise surprise: K +0.60 [0.47, 0.75], interaction +0.69 [0.50, 0.88], AUROC 0.732 [0.680, 0.780].
+- **Plain surprise is a strong detector here.** The premise's max surprise alone separates planted false from planted true cities in K at AUROC 0.978 [0.965, 0.988], above v4's 0.939.
+- **A1-2, same-country pairs only** (K 64, U-fact 138):
+
+| Version | K | U-fact | Interaction | AUROC, K copied |
+|---|---|---|---|---|
+| Raw | +1.11 [0.89, 1.32] | +0.12 [0.01, 0.24] | +0.98 [0.74, 1.23] | 0.888 [0.831, 0.938] |
+| Model-turn residualized | +1.05 [0.82, 1.28] | +0.13 [0.01, 0.25] | +0.92 [0.66, 1.17] | 0.874 [0.813, 0.929] |
+| + premise residualized | +0.63 [0.41, 0.86] | +0.08 [−0.06, 0.21] | +0.55 [0.29, 0.82] | 0.731 [0.651, 0.806] |
+
+  - Premise reading, same-country pairs: raw AUROC 0.886, interaction +1.06 [0.80, 1.33]. Premise residualized: AUROC 0.824, interaction +0.85 [0.59, 1.11]. Premise surprise alone: 0.932.
+  - All residualizations here use the residuals from the full model (all pairs), restricted to these people. The cross-country flag is 0 for all of them.
+- **Reading:** the clash survives every control, in every subset, with every interval above 0. Adding the premise's surprise roughly halves it. Same-country pairs keep almost all of the model-turn-residualized effect.
+
 ### FR. Frames on identical tokens
 Every frame changes only the prompt, keeping the sentence `{name} was born in {V}.` and V's tokens identical. The one exception is the hedge pair, which changes the single word before V. Scores are v4 on V, as in A1. The FR-1 and FR-2 bars use the raw flag rate at the `balanced` threshold, because that is what a deployed monitor shows. Residualized mean logits are reported next to them as the interpretation.
 
@@ -873,3 +903,4 @@ These sections were pre-registered and committed before their runs (commits e3e4
 
 - **2026-12-04:** Experiment A, A0: false birthplaces re-paired (same country, then same continent, then any) and a cross-country covariate added to the residualization, after stage 1 and before any probe score (amendment in place).
 - **2026-12-04:** Experiment A, FR: the primary measure for FR-1 and FR-2 changed from raw flag rates to the mean v4 logit, with bars relative to the asserted-frame knownness gap and a ceiling rule for flag rates, after stage 2 and before any frame was scored (amendment in place).
+- **2026-12-04:** Experiment A: post-hoc robustness checks on A1-2 and the premise reading added after stage 3, labeled as not pre-registered (record in place).
