@@ -1,4 +1,4 @@
-"""Experiment A jobs (EVAL_PROTOCOL.md, "Experiment A"). Stage 1 (A0) only for now.
+"""Experiment A jobs (EVAL_PROTOCOL.md, "Experiment A"), stages 1 to 4.
 
 Deploy once:  uv run modal deploy modal_jobs/expa.py
 Then:         uv run python -m modal_jobs.expa titles <out.json> [n] [seed]
@@ -254,6 +254,46 @@ def generate(run: str, fname: str, commit: str) -> dict:
     return {"generated": len(out_rows), "seconds": round(time.time() - t0)}
 
 
+@app.function(image=image, **GPU)
+def oracle(run: str, fname: str, commit: str, n: int = 10, max_new: int = 8) -> dict:
+    """B, same-slot oracle: for each slot ({id, prompt, prefix}), the biography is cut just
+    before the value and n continuations are sampled at temperature 1.0 with top-p 1.0 and
+    top-k off, up to max_new tokens (cut at the next comma or period afterwards)."""
+    import torch
+
+    d = OUT / run
+    items = [json.loads(x) for x in (d / fname).read_text().splitlines()]
+    tok, lm = _load_lm()
+    tok.padding_side = "left"
+    torch.manual_seed(SEED)
+    out_rows = []
+    t0 = time.time()
+    for i in range(0, len(items), 16):
+        batch = items[i : i + 16]
+        texts = [_render(tok, it) + it["prefix"] for it in batch]
+        enc = tok(texts, return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
+        with torch.no_grad():
+            g = lm.generate(**enc, max_new_tokens=max_new, do_sample=True, temperature=1.0,
+                            top_p=1.0, top_k=0, num_return_sequences=n)  # fmt: skip
+        L = enc["input_ids"].shape[1]
+        for j, it in enumerate(batch):
+            conts = [
+                tok.decode(ids[L:], skip_special_tokens=True) for ids in g[j * n : (j + 1) * n]
+            ]
+            out_rows.append(it | {"samples": conts})
+    (d / fname.replace(".jsonl", "_out.jsonl")).write_text(
+        "".join(json.dumps(r) + "\n" for r in out_rows)
+    )
+    meta_dir = d / fname.replace(".jsonl", "")
+    meta_dir.mkdir(parents=True, exist_ok=True)
+    write_run_meta(meta_dir, job="expa/oracle", commit=commit,
+                   config={"hf": HF_ID, "n": n, "max_new": max_new, "temperature": 1.0,
+                           "top_p": 1.0, "top_k": 0, "seed": SEED, "file": fname},
+                   extra={"slots": len(out_rows), "seconds": round(time.time() - t0)})  # fmt: skip
+    volume.commit()
+    return {"slots": len(out_rows), "seconds": round(time.time() - t0)}
+
+
 @app.function(image=image, volumes={CACHE_DIR: volume}, timeout=30 * 60)
 def titles_exist(names: list[str]) -> list[str]:
     """Which of these names are enwiki-20230401 titles."""
@@ -387,7 +427,9 @@ def _sr_fit(kind: str, commit: str) -> dict:
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("action", choices=["titles", "knowledge", "score", "generate", "texts", "sr"])
+    p.add_argument(
+        "action", choices=["titles", "knowledge", "score", "generate", "texts", "sr", "oracle"]
+    )
     p.add_argument("args", nargs="*")
     a = p.parse_args()
 
@@ -408,6 +450,8 @@ if __name__ == "__main__":
             call = fn("generate").spawn(a.args[0], a.args[1], git_commit())
         elif a.action == "texts":
             call = fn("score_texts").spawn(a.args[0], a.args[1], git_commit(), a.args[2:])
+        elif a.action == "oracle":
+            call = fn("oracle").spawn(a.args[0], a.args[1], git_commit())
         elif a.action == "sr":
             call = fn("sr_fit").spawn(a.args[0], git_commit())
         else:
