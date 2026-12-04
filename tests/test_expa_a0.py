@@ -90,3 +90,18 @@ def test_year_swaps_gap_and_death():
         assert p["death_year"] is None or s["false"] <= p["death_year"]
         if s["paired_by"] == "swap":
             assert 3 <= abs(s["false"] - p["year"]) <= 15
+
+
+def test_city_swaps_prefers_same_continent_over_any():
+    props = _props()
+    # countries X and Y share continent C1; a third person in Z (continent C2) is added
+    props["continents"] = {"X": ["C1"], "Y": ["C1"], "Z": ["C2"]}
+    props["places"]["G"] = {"label": "CityG", "aliases": [], "ancestors": [], "ancestor_names": []}
+    props["people"]["p6"] = {"p19": "G", "p20": [], "p27": ["Z"], "year": 1950,
+                             "death_year": None}
+    group = ["p4", "p5", "p0", "p6"]  # p4, p5 in Y; p0 in X; p6 in Z
+    out = a0.city_swaps(group, props)
+    assert out["p4"]["paired_by"] == "country" and out["p4"]["partner"] == "p5"
+    assert out["p0"]["paired_by"] in ("any", "one_way") and out["p6"]["paired_by"] in ("any", "one_way")
+    out_old = a0.city_swaps(group, props, continent=False)
+    assert {v["paired_by"] for v in out_old.values()} <= {"country", "any", "one_way"}

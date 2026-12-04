@@ -448,6 +448,29 @@ Code: `src/hallustream/research/expa/a0.py` and `modal_jobs/expa.py`. People lis
 - **Name convention:** prompts use the enwiki title, including any disambiguation, as in every earlier people list (e.g. "Eddie Griffin (basketball)").
 - **Smoke-test people** (seed 5, not selected): Ali Haji (actor), Gary Simrill, Jean-Luc Benoziglio, Michel Ahouanmènou, Ray Benge, Roman Karmazin, Shayna Powless, Todd Tiahrt, Tom Smiley, Yaroslav Hodzyur.
 
+### Amendment: re-pairing by country, then continent (2026-12-04, after stage 1 and before any probe score)
+Decided by Pranav after reading the stage-1 report. No probe score, text generation or judge call existed when this was written.
+
+- **Why:**
+  - Under the first rule, only 36% of K's false birthplaces came from the person's own country, against 77% (U-fact) and 86% (U-person). The people the model knows come from many different countries.
+  - So K's false cities were often absurd for the person ("Germanicus was born in Seoul"). A probe could flag such a city for being absurd, not for clashing with memory.
+  - That would inflate the clash claim (A1-2), and also the A1-0 gate, which passes on the raw score alone.
+- **New pairing rule, the same for all three strata:** pair within the stratum with someone of the same citizenship (P27); else with someone whose citizenship shares a continent (P30 of a P27 country); else with anyone.
+  - Pairs are still swaps, so every city appears once as true and once as false in each stratum (checked).
+  - The other rejection rules are unchanged.
+  - The first rule stays available as `city_swaps(..., continent=False)` and reproduces the first false birthplaces exactly.
+- **New shares:**
+
+  | Stratum | Same country | Same continent | Any | False city from a person with no shared citizenship |
+  |---|---|---|---|---|
+  | K (180) | 64 (36%) | 112 (62%) | 4 (2%) | 116 |
+  | U-fact (180) | 138 (77%) | 42 (23%) | 0 | 42 |
+  | U-person (250) | 214 (86%) | 34 (14%) | 2 (1%) | 36 |
+
+  482 of the 511 citizenship countries in the pool have a continent on Wikidata, and every selected person has at least one. `configs/expa_people.json` now holds the new false birthplaces and a `false_crosses_country` flag per person. Strata and birth-year values are unchanged.
+- **Residualization:** every comparison that involves false values adds one covariate to the residualization: "the false city comes from a person with no shared citizenship" (1 for those false values, 0 otherwise). This applies to A1-0 (residualized, reported), A1-2, A1-3 and the frames' secondary truth measures.
+- **Same-country check (secondary):** A1-0 and A1-2 are also reported on same-country pairs only: K 64 people; U-fact 138 for the negative control and the interaction. These are labeled secondary.
+
 ### Planted values
 - **Cities:**
   - Inside each stratum, people are paired at random (seed 3) with someone of the same P27 country with a different P19, and each gets the other's birthplace as the false value.
@@ -744,3 +767,5 @@ These sections were pre-registered and committed before their runs (commits e3e4
 - **2026-10-28** (commits 4b742a8, 9231977): the detect→fix, probe-reward, LoRA and double-check sections were removed from the main text, and the biography gate's pass rule "proceed with detect→fix on Qwen3-4B" became "proceed on Qwen3-4B". The sections are restored in the appendix above.
 - **2026-11-13:** this change log, the appendix and the follow-ups section were added, and the opening paragraph now points here. Two corrections to the SHARS section's description of decoding, found in the audit: (1) "then SHARS's temperature schedule" means the list 0, 0.5, 0.7, 0.9, 1.0, …, 1.9, and under the Following policy the temperature only moves to the next value after a repeated sentence, so almost every attempt (and the decomposition, question and rewrite calls) runs at the first value; SHARS's paper used 0.7. (2) SHARS's sampler skips the temperature step when it is 0, so the first token of a sentence is drawn at temperature 1 with top-k 20 and top-p 0.8 rather than greedily. Both apply to every arm alike.
 - **2026-12-04:** Experiment A section: the start date changed from "not before 2026-12-12" to "on Pranav's approval after the commit", before any of its runs. Nothing else changed.
+
+- **2026-12-04:** Experiment A, A0: false birthplaces re-paired (same country, then same continent, then any) and a cross-country covariate added to the residualization, after stage 1 and before any probe score (amendment in place).

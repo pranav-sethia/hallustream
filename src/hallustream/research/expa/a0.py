@@ -352,6 +352,21 @@ def par2_all(par2: dict[str, list[str]]) -> list[str]:
     return [g for gs in par2.values() for g in gs]
 
 
+def continents_of(countries: list[str]) -> dict[str, list[str]]:
+    """Continent (P30) of each country, truthy values."""
+
+    def one(batch):
+        values = " ".join(f"wd:{q}" for q in batch)
+        q = f"SELECT ?x ?c WHERE {{ VALUES ?x {{ {values} }} ?x wdt:P30 ?c. }}"
+        return [(_qid(r["x"]), _qid(r["c"])) for r in _sparql(q)]
+
+    out: dict[str, list[str]] = {c: [] for c in countries}
+    for x, c in _batched(countries, 200, one):
+        if c:
+            out[x].append(c)
+    return out
+
+
 def sitelink_range(k: int) -> str:
     if k <= 3:
         return "1-3"
@@ -436,10 +451,13 @@ def smd(x: list[float], y: list[float]) -> float:
     return (st.fmean(x) - st.fmean(y)) / sd
 
 
-def city_swaps(group: list[str], props: dict, seed: int = SEED) -> dict[str, dict]:
+def city_swaps(
+    group: list[str], props: dict, seed: int = SEED, continent: bool = True
+) -> dict[str, dict]:
     """False birthplace for each person: another person's true birthplace, paired within the
-    group, same citizenship first. Rejected pairs: same city, same normalized label, one city
-    contains the other (P131), or the false city is the person's place of death."""
+    group: same citizenship first, then the same continent (amendment of 2026-12-04), then any.
+    Rejected pairs: same city, same normalized label, one city contains the other (P131), or the
+    false city is the person's place of death. continent=False is the rule as first committed."""
     ppl, places = props["people"], props["places"]
     rng = random.Random(seed)
 
@@ -454,12 +472,23 @@ def city_swaps(group: list[str], props: dict, seed: int = SEED) -> dict[str, dic
     def same_country(a: str, b: str) -> bool:
         return bool(set(ppl[a]["p27"]) & set(ppl[b]["p27"]))
 
+    conts = props.get("continents", {})
+
+    def same_continent(a: str, b: str) -> bool:
+        ca = {c for q in ppl[a]["p27"] for c in conts.get(q, [])}
+        cb = {c for q in ppl[b]["p27"] for c in conts.get(q, [])}
+        return bool(ca & cb)
+
     order = sorted(group)
     rng.shuffle(order)
     out: dict[str, dict] = {}
     left: list[str] = []
     rest = list(order)
-    for rule, cond in (("country", same_country), ("any", lambda a, b: True)):
+    passes = [("country", same_country), ("continent", same_continent),
+              ("any", lambda a, b: True)]  # fmt: skip
+    if not continent:  # the rule as first committed (A0 record), kept for reproducibility
+        passes = [passes[0], passes[2]]
+    for rule, cond in passes:
         rest = rest if rule == "country" else left
         left_next: list[str] = []
         while rest:
@@ -560,6 +589,8 @@ def build_strata(props: dict, answers: list[dict]) -> tuple[dict, dict]:
             "p19": p["p19"], "birthplace": props["places"][p["p19"]]["label"],
             "false_birthplace": city[n]["false"], "false_p19": city[n]["false_p19"],
             "birthplace_pair": city[n]["paired_by"],
+            "false_crosses_country": (city[n]["partner"] is not None and not
+                                      set(p["p27"]) & set(ppl[city[n]["partner"]]["p27"])),
             "year": p["year"], "year_stratum": ystratum.get(n),
             "false_year": yfalse[n]["false"] if n in yfalse else None,
             "year_pair": yfalse[n]["paired_by"] if n in yfalse else None,
@@ -614,6 +645,8 @@ def make_record(props, cls, strata, ystrata, k_all, u_all, up_all, pairs, city, 
         "top_countries": {s: top_countries(ns) for s, ns in strata.items() if ns},
         "year_strata": {s: len(ns) for s, ns in ystrata.items()},
         "birthplace_pairs": dict(Counter(city[n]["paired_by"] for n in sel)),
+        "birthplace_pairs_by_stratum": {s: dict(Counter(city[n]["paired_by"] for n in ns))
+                                        for s, ns in strata.items()},
         "year_pairs": dict(Counter(v["paired_by"] for v in yfalse.values())),
     }  # fmt: skip
 
@@ -661,6 +694,12 @@ def main() -> None:
         Path(args[2]).write_text(json.dumps(out))
         el = sum(p["eligible"] for p in out["people"].values())
         print(f"pool {out['pool']}, excluded {out['excluded']}, eligible {el}")
+    elif cmd == "continents":  # amendment of 2026-12-04: continents of every citizenship
+        props = json.loads(Path(args[0]).read_text())
+        props["continents"] = continents_of(sorted(props["countries"]))
+        Path(args[0]).write_text(json.dumps(props))
+        print(sum(bool(v) for v in props["continents"].values()), "of",
+              len(props["continents"]), "countries have a continent")
     elif cmd == "candidates":
         props = json.loads(Path(args[0]).read_text())
         c = candidates(props)
