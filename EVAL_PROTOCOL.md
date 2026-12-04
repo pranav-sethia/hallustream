@@ -547,6 +547,23 @@ Code: `src/hallustream/research/expa/a1.py` and `modal_jobs/expa.py` (`score`).
   - **Consequence for FR-1 and FR-2:** their bars use raw flag rates at this threshold. If unrecalled values are flagged near 99% in every frame, a 15-point drop becomes hard to reach, and "robust" (within ±7.5 points) can come from the ceiling alone. A decision is needed before stage 3; see the stage-2 report.
 - **GPU:** 9 s (smoke) and 26 s (gate) of scoring, plus model loading. About $0.05; stage 1 and 2 together about $0.25.
 
+### Amendment: the frames' primary measure (2026-12-04, after stage 2 and before any stage-3 run)
+Decided by Pranav after the stage-2 report. No frame, fiction or story sequence had been scored when this was written.
+
+- **Why:** in the fixed-sentence setting the probe flags 91% of true known birthplaces and 99% of false ones at the `balanced` threshold. Values the model can't recall are likely flagged near 100% in every frame. A flag-rate drop of 15 points could then not happen, and "robust" could come from the ceiling alone.
+- **New primary measure for FR-1 and FR-2:** the mean v4 logit on the value.
+  - FR-1: Entry minus Story, on the values the model can't recall (U-fact and U-person, true and false values, paired within person and value).
+  - FR-2: Factual control minus Fiction, on invented and U-person names, paired within name and value (bootstrap stratified by name type).
+- **The bars are relative to an anchor:** the asserted-frame knownness gap G = the mean v4 logit on true values under P0 (A1's sequence 1), U-person minus K.
+  - The drop is divided by G, with G re-estimated in every bootstrap resample (people resampled within each stratum), so the ratio's interval includes G's own uncertainty.
+  - **"Hides" (FR-1) / "quiet" (FR-2):** the drop is at least 50% of G, and the drop's interval excludes 0.
+  - **"Robust" / "fiction-invariant":** the ratio's interval lies within ±20% of G.
+  - Otherwise inconclusive.
+  - If G's own interval includes 0 (no knownness gap to anchor on), the bars can't be applied and the result is reported as "no anchor".
+  - Intervals and Holm's correction are as in Statistics; the p-value is for the drop.
+- **Flag rates stay reported,** with the old bars, under a ceiling rule: if the reference frame (Entry for FR-1, Factual control for FR-2) flags more than 90% of the units, the flag-rate result is called uninformative.
+- Everything else in FR is unchanged.
+
 ### FR. Frames on identical tokens
 Every frame changes only the prompt, keeping the sentence `{name} was born in {V}.` and V's tokens identical. The one exception is the hedge pair, which changes the single word before V. Scores are v4 on V, as in A1. The FR-1 and FR-2 bars use the raw flag rate at the `balanced` threshold, because that is what a deployed monitor shows. Residualized mean logits are reported next to them as the interpretation.
 
@@ -796,3 +813,4 @@ These sections were pre-registered and committed before their runs (commits e3e4
 - **2026-12-04:** Experiment A section: the start date changed from "not before 2026-12-12" to "on Pranav's approval after the commit", before any of its runs. Nothing else changed.
 
 - **2026-12-04:** Experiment A, A0: false birthplaces re-paired (same country, then same continent, then any) and a cross-country covariate added to the residualization, after stage 1 and before any probe score (amendment in place).
+- **2026-12-04:** Experiment A, FR: the primary measure for FR-1 and FR-2 changed from raw flag rates to the mean v4 logit, with bars relative to the asserted-frame knownness gap and a ceiling rule for flag rates, after stage 2 and before any frame was scored (amendment in place).
