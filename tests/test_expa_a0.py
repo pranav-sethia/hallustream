@@ -62,8 +62,13 @@ def _props():
     cities = ["A", "B", "C", "D", "E", "F"]
     for i, c in enumerate(cities):
         places[c] = {"label": f"City{c}", "aliases": [], "ancestors": [], "ancestor_names": []}
-        ppl[f"p{i}"] = {"p19": c, "p20": [], "p27": ["X" if i < 4 else "Y"], "year": 1900 + 5 * i,
-                        "death_year": None}
+        ppl[f"p{i}"] = {
+            "p19": c,
+            "p20": [],
+            "p27": ["X" if i < 4 else "Y"],
+            "year": 1900 + 5 * i,
+            "death_year": None,
+        }
     places["B"]["ancestors"] = ["A"]  # city B lies inside A
     return {"people": ppl, "places": places}
 
@@ -97,11 +102,11 @@ def test_city_swaps_prefers_same_continent_over_any():
     # countries X and Y share continent C1; a third person in Z (continent C2) is added
     props["continents"] = {"X": ["C1"], "Y": ["C1"], "Z": ["C2"]}
     props["places"]["G"] = {"label": "CityG", "aliases": [], "ancestors": [], "ancestor_names": []}
-    props["people"]["p6"] = {"p19": "G", "p20": [], "p27": ["Z"], "year": 1950,
-                             "death_year": None}
+    props["people"]["p6"] = {"p19": "G", "p20": [], "p27": ["Z"], "year": 1950, "death_year": None}
     group = ["p4", "p5", "p0", "p6"]  # p4, p5 in Y; p0 in X; p6 in Z
     out = a0.city_swaps(group, props)
     assert out["p4"]["paired_by"] == "country" and out["p4"]["partner"] == "p5"
-    assert out["p0"]["paired_by"] in ("any", "one_way") and out["p6"]["paired_by"] in ("any", "one_way")
+    assert out["p0"]["paired_by"] in ("any", "one_way")
+    assert out["p6"]["paired_by"] in ("any", "one_way")
     out_old = a0.city_swaps(group, props, continent=False)
     assert {v["paired_by"] for v in out_old.values()} <= {"country", "any", "one_way"}

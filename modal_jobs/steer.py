@@ -21,7 +21,7 @@ from pathlib import Path
 
 import modal
 
-from modal_jobs.common import CACHE_DIR, git_commit, image, volume, write_run_meta
+from modal_jobs.common import CACHE_DIR, git_commit, image, volume
 
 app = modal.App("hallustream-steer")
 ROOT = Path(CACHE_DIR)
@@ -124,7 +124,9 @@ def combine() -> dict:
             "mean_proj": float(mean @ v),
             "participation_ratio": float((v**2).sum() ** 2 / (v**4).sum()),
         }
-    cos = {f"{a}|{b}": float(dirs[a] @ dirs[b]) for i, a in enumerate(names) for b in names[i + 1 :]}
+    cos = {
+        f"{a}|{b}": float(dirs[a] @ dirs[b]) for i, a in enumerate(names) for b in names[i + 1 :]
+    }
     norms = np.concatenate(acc["norms"])
     out = {
         "U": u,
@@ -255,7 +257,7 @@ def _hedge(sentence: str, extra: tuple) -> bool:
 
 def _rep4(text: str) -> float:
     words = re.findall(r"\w+", text.lower())
-    grams = list(zip(*[words[i:] for i in range(4)]))
+    grams = list(zip(*[words[i:] for i in range(4)], strict=False))
     return 1 - len(set(grams)) / len(grams) if grams else 0.0
 
 

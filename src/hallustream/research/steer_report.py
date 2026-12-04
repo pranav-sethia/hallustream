@@ -39,8 +39,14 @@ def calibrate(df: pd.DataFrame) -> dict:
             for s in "+-":
                 g = df[df["cond"] == f"{d}{s}L{i}"]
                 empty = int((g["n_words"] == 0).sum())
-                rows.append((float(g["ppl"].median()), float(g["compression"].mean()), empty,
-                             float(g["rep4"].mean())))
+                rows.append(
+                    (
+                        float(g["ppl"].median()),
+                        float(g["compression"].mean()),
+                        empty,
+                        float(g["rep4"].mean()),
+                    )
+                )
             fluent = all(p <= 1.5 * ppl0 and c >= 0.8 * comp0 and e == 0 for p, c, e, _ in rows)
             table.append({"dir": d, "level": i, "f": f,
                           "ppl+": rows[0][0], "ppl-": rows[1][0],
@@ -85,7 +91,7 @@ def judge_counts(path: Path) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-METRICS = ["hedge_share", "any_hedge", "hedge_share_broad", "n_details", "n_words", "ppl", "compression",
+METRICS = ["hedge_share", "any_hedge", "hedge_share_broad", "n_details", "n_words", "ppl", "compression",  # noqa: E501
            "rep4", "probe_risk"]  # fmt: skip
 
 

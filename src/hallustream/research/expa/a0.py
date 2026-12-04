@@ -273,8 +273,10 @@ def excluded_names(humans: list[str], factscore_root: Path, configs: Path) -> se
     used |= {p["name"] for p in fresh["people"]}
     for f in ("steer_people.json", "steer_calib_people.json"):
         d = json.loads((configs / f).read_text())
-        used |= {p if isinstance(p, str) else p["name"] for p in (d if isinstance(d, list)
-                                                                 else d.get("people", []))}
+        used |= {
+            p if isinstance(p, str) else p["name"]
+            for p in (d if isinstance(d, list) else d.get("people", []))
+        }
     shars = configs.parent / "third_party" / "shars" / "factscore_people.txt"
     if shars.exists():
         used |= {x.strip() for x in shars.read_text().splitlines() if x.strip()}
@@ -698,8 +700,12 @@ def main() -> None:
         props = json.loads(Path(args[0]).read_text())
         props["continents"] = continents_of(sorted(props["countries"]))
         Path(args[0]).write_text(json.dumps(props))
-        print(sum(bool(v) for v in props["continents"].values()), "of",
-              len(props["continents"]), "countries have a continent")
+        print(
+            sum(bool(v) for v in props["continents"].values()),
+            "of",
+            len(props["continents"]),
+            "countries have a continent",
+        )
     elif cmd == "candidates":
         props = json.loads(Path(args[0]).read_text())
         c = candidates(props)
