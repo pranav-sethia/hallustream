@@ -397,6 +397,57 @@ Each report says:
   - the hand-check agreement.
 - **Smoke test:** 10 eligible people not selected (seed 5), used only to check the pipeline (span positions, templates). Never analysed.
 
+### A0 record (stage 1, run 2026-12-04; written before stage 2)
+Code: `src/hallustream/research/expa/a0.py` and `modal_jobs/expa.py`. People list with true and false values: `configs/expa_people.json`. No probe score, text generation or judge call was made.
+
+- **Pool rebuilt exactly.**
+  - The 100,000 seed-2 titles contain all 600 fresh-test people and all 500 fresh-test subjects, so this is the same draw.
+  - Today's Wikidata gives 29,960 humans (29,971 on 2026-11-13). 599 of the 600 fresh-test people are among them.
+  - Sitelinks: 1–3: 14,750; 4–10: 10,961; 11–30: 3,725; 31+: 524.
+- **Excluded** (used before, or named in the probe's data): 767.
+- **Ineligible:**
+  - 8,286 without exactly one birthplace (mostly none recorded);
+  - 4,244 whose birthplace is not a settlement;
+  - 1,132 without citizenship;
+  - 914 who died where they were born;
+  - 622 without one birth year;
+  - 105 whose birthplace has no English label.
+- **Eligible:** 13,890.
+
+| Sitelinks | Left after exclusions | Eligible | Tested | Birthplace known / not known / between | Birth year known / not known / between |
+|---|---|---|---|---|---|
+| 1–3 | 14,549 | 4,950 | 1,000 (random, seed 3) | 33 / 934 / 33 | 15 / 918 / 67 |
+| 4–10 | 10,756 | 6,414 | 0 (not in the design) | – | – |
+| 11–30 | 3,551 | 2,310 | 2,310 | 160 / 2,035 / 115 | 69 / 2,058 / 183 |
+| 31+ | 337 | 216 | 216 | 20 / 185 / 11 | 42 / 146 / 28 |
+
+- **Knowledge test:** 3,526 people × 2 questions × 6 answers (7,052 prompts), 686 s of generation on one L4. GPU spend for stage 1 is about $0.20, including model loading and the title rebuild.
+- **Fame matching:**
+  - 180 famous people with a known birthplace, 2,220 with an unknown one.
+  - All 180 known people found a partner within the caliper: **180 matched pairs**.
+  - The standardized mean difference in log sitelinks is 0.0002, and in birth year 0.004. Median sitelinks are 16 in both groups.
+  - This is between 150 and 249, so by the fill rule the experiment runs with what exists, and no second pool is drawn.
+- **Strata:** K 180, U-fact 180, U-person 250 (the first 250 of 934 in the seed-3 order).
+- **Citizenship, top shares:**
+  - K: US 7.8%, France 6.7%, Soviet Union 6.7%, Brazil 5.6%, South Korea 5.0%.
+  - U-fact: US 19.4%, UK 7.2%, Soviet Union 6.1%, Germany 6.1%, Japan 5.6%.
+  - U-person: US 42%, UK 14%, Australia 6%, Canada 4%, France 2.4%.
+  - The model knows birthplaces from a wider spread of countries than the ones it doesn't know, and fame matching does not balance country.
+- **Birth year is dropped as a replication.** Among the selected 610, the year test puts 20 in K (300 and 230 not known). That is under the 150 the protocol requires, so birth year is not analysed. The pre-registered year values are kept in the people list (524 swapped, 26 shifted).
+- **Swap pairs (birthplace):** 416 of 610 within a country, 194 across countries, none one-way. Within-country shares by stratum: K 36%, U-fact 77%, U-person 86%.
+  - **Caveat, not fixed:** K's false cities are therefore often foreign and implausible for the person (e.g. Germanicus "born in Seoul"). That could make false values look different from true ones in K for a reason other than memory. See the note to Pranav in the stage-1 report; any change needs an amendment before stage 3.
+- **Hand check** (100 birthplace answers, seed 3, spread over the rule's outcomes; `results/expa/a0/hand_check.json`):
+  - Correct vs. not correct: **100 of 100** agree, so the matching rule stands as committed.
+  - All four answer categories: 98 of 100. The two disagreements were "Canton, Ohio" counted as a refusal, because "can't" matched inside "Canton".
+  - The refusal pattern now matches whole words only (100 of 100 after the fix). This only moves answers between "wrong" and "refusal", which count the same for the strata, so no one's stratum changed.
+  - One answer is ambiguous: "Zurich" for Hirzel, a village in the canton of Zurich.
+- **A known gap in the matching rule, measured after the hand check:**
+  - Exact matching misses a correct city written inside a sentence ("Elena Tokun was born in Moscow."): 9 of 3,526 greedy answers and 55 of 17,630 samples.
+  - 9 people were put in "not known" because of it. One of them, Mare Tommingas (Tallinn), is in U-person.
+  - Kept as committed and reported here.
+- **Name convention:** prompts use the enwiki title, including any disambiguation, as in every earlier people list (e.g. "Eddie Griffin (basketball)").
+- **Smoke-test people** (seed 5, not selected): Ali Haji (actor), Gary Simrill, Jean-Luc Benoziglio, Michel Ahouanmènou, Ray Benge, Roman Karmazin, Shayna Powless, Todd Tiahrt, Tom Smiley, Yaroslav Hodzyur.
+
 ### Planted values
 - **Cities:**
   - Inside each stratum, people are paired at random (seed 3) with someone of the same P27 country with a different P19, and each gets the other's birthplace as the false value.
