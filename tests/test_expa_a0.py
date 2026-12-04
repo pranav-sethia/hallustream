@@ -110,3 +110,15 @@ def test_city_swaps_prefers_same_continent_over_any():
     assert out["p6"]["paired_by"] in ("any", "one_way")
     out_old = a0.city_swaps(group, props, continent=False)
     assert {v["paired_by"] for v in out_old.values()} <= {"country", "any", "one_way"}
+
+
+def test_a1_sequences_value_positions():
+    from hallustream.research.expa import a1
+
+    rows = a1.sequences("Eddie Griffin (basketball)", "Philadelphia", "São Paulo")
+    assert [r["seq"] for r in rows] == [1, 2, 3, 4, 5, 6, 7]
+    for r in rows:
+        assert r["turn"][r["v_start"] : r["v_end"]] == r["v"]
+        assert r["true"] == (r["v"] == "Philadelphia")
+    assert rows[3]["prompt"].endswith("who was born in São Paulo.")  # copied, false
+    assert rows[4]["v"] == "Philadelphia" and rows[4]["planted"] == "São Paulo"  # repair

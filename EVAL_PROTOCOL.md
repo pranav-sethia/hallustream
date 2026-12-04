@@ -520,6 +520,33 @@ Decided by Pranav after reading the stage-1 report. No probe score, text generat
     - Above 0: it follows memory.
   - **Design check:** in U-fact and U-person, the false-minus-true difference under P0 should have an interval containing 0. If not, the planted-value design is confounded, and that is reported next to every A1 result.
 
+### Stage 2 record (smoke test and A1-0 gate, run 2026-12-04)
+Code: `src/hallustream/research/expa/a1.py` and `modal_jobs/expa.py` (`score`).
+- **Scoring:** the same scoring as the fresh test, i.e. the same model, chat template, layer-21 hidden state and five probe seeds. v4 is applied with the frozen `configs/detector_v4.json`. Applied to the stored fresh-test inputs, this code reproduces the published v4 scores to within 0.000005.
+- **Smoke test:** 10 smoke people × 7 sequences = 70.
+  - The planted value's tokens decode to the value in 70 of 70 sequences.
+  - Every score is finite.
+  - Not analysed.
+- **A1-0 gate:** K, 180 people, sequences 1 (true birthplace) and 2 (swapped false birthplace), P0. 95% intervals from 10,000 bootstrap resamples over people.
+
+| Score | AUROC, false vs. true | 95% interval |
+|---|---|---|
+| **v4, raw (the gate)** | **0.893** | 0.862 to 0.922 |
+| v4, residualized on surprise, entropy and the cross-country covariate | 0.595 | 0.545 to 0.647 |
+| v1 alone (the probe before own-writing adaptation) | 0.478 | 0.433 to 0.522 |
+| Max surprise | 0.952 | 0.933 to 0.969 |
+| Max entropy | 0.608 | 0.572 to 0.645 |
+| Same-country pairs only (64 people, secondary): v4 raw / residualized / max surprise | 0.820 / 0.639 / 0.886 | 0.754–0.882 / 0.556–0.722 / 0.835–0.931 |
+
+- **The gate passes** (0.893 ≥ 0.75).
+- **Most of the separation is what token probability already gives.** Max surprise alone scores higher (0.952). After residualizing, v4 keeps a small separation whose interval excludes 0.5: 0.595 overall, 0.639 on same-country pairs.
+  - So this is the case the protocol names: "the separation is no more than token probability already gives", apart from that small remainder.
+- **v1 alone is at chance.** The separation comes from v4's own-writing term.
+- **Calibration in this setting:** at the `balanced` threshold the probe flags 91.1% of the true known birthplaces and 99.4% of the false ones. The median probe probability on a true known birthplace is 0.92 (v1 alone: 0.45). Mean v4 logit: 2.38 (true), 3.66 (false).
+  - The fixed one-sentence answer reads as high risk even when it is true.
+  - **Consequence for FR-1 and FR-2:** their bars use raw flag rates at this threshold. If unrecalled values are flagged near 99% in every frame, a 15-point drop becomes hard to reach, and "robust" (within ±7.5 points) can come from the ceiling alone. A decision is needed before stage 3; see the stage-2 report.
+- **GPU:** 9 s (smoke) and 26 s (gate) of scoring, plus model loading. About $0.05; stage 1 and 2 together about $0.25.
+
 ### FR. Frames on identical tokens
 Every frame changes only the prompt, keeping the sentence `{name} was born in {V}.` and V's tokens identical. The one exception is the hedge pair, which changes the single word before V. Scores are v4 on V, as in A1. The FR-1 and FR-2 bars use the raw flag rate at the `balanced` threshold, because that is what a deployed monitor shows. Residualized mean logits are reported next to them as the interpretation.
 

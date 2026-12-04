@@ -30,6 +30,7 @@ N_SAMPLES = 5
 TEMPERATURE = 0.7
 BATCH = 64
 SEED = 3
+LAYER = 21  # the probe's layer; hidden_states[LAYER + 1] is that layer's output
 GPU = dict(gpu="L4", memory=32768, volumes={CACHE_DIR: volume}, timeout=2 * 60 * 60)
 
 
@@ -104,9 +105,67 @@ def knowledge(run: str, commit: str) -> dict:
     return {"answers": n_lines, "new": len(items), "seconds": round(time.time() - t0)}
 
 
+@app.function(image=image, **GPU)
+def score(run: str, fname: str, commit: str) -> dict:
+    """Teacher-force each A1 sequence and score the planted value's tokens: the five v1 seeds
+    (max over the value), surprise and entropy, and the mean layer-21 hidden state (for v4).
+    Same model, chat template, layer indexing and probes as the fresh test's scoring."""
+    import numpy as np
+    import pandas as pd
+    import torch
+    from safetensors.torch import load_file
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    from hallustream.text import token_baselines
+
+    d = OUT / run
+    seqs = [json.loads(x) for x in (d / fname).read_text().splitlines()]
+    tok = AutoTokenizer.from_pretrained(HF_ID)
+    lm = AutoModelForCausalLM.from_pretrained(HF_ID, dtype=torch.bfloat16).to("cuda").eval()
+    probes = {k: load_file(ROOT / "probes" / "qwen3_L21" / f"seed{k}.safetensors", "cuda")
+              for k in range(5)}  # fmt: skip
+    rows, hidden = [], []
+    t0 = time.time()
+    for s in seqs:
+        prompt = tok.apply_chat_template(
+            [{"role": "user", "content": s["prompt"]}],
+            tokenize=False,
+            add_generation_prompt=True,
+            **CHAT,
+        )
+        full = prompt + s["turn"]
+        a, b = len(prompt) + s["v_start"], len(prompt) + s["v_end"]
+        enc = tok(full, add_special_tokens=False, return_offsets_mapping=True)
+        span = [i for i, (x, y) in enumerate(enc["offset_mapping"]) if x < b and y > a]
+        ids = torch.tensor([enc["input_ids"]], device="cuda")
+        with torch.no_grad():
+            out = lm(ids, output_hidden_states=True)
+        x = out.hidden_states[LAYER + 1][0].float()
+        nll, ent = token_baselines(out.logits[0], ids[0])
+        sl = slice(span[0], span[-1] + 1)
+        row = {"id": s["id"], "n_tokens": len(span),
+               "v_text": tok.decode(enc["input_ids"][sl]),
+               "nll_max": float(np.nanmax(nll[sl])), "nll_mean": float(np.nanmean(nll[sl])),
+               "entropy_max": float(np.nanmax(ent[sl])),
+               "entropy_mean": float(np.nanmean(ent[sl]))}  # fmt: skip
+        for k, p in probes.items():
+            row[f"p_seed{k}"] = float(torch.sigmoid(x[sl] @ p["weight"] + p["bias"]).max())
+        rows.append(row)
+        hidden.append(x[sl].mean(0).half().cpu().numpy())
+    out_dir = d / fname.replace(".jsonl", "")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_parquet(out_dir / "scores.parquet")
+    np.save(out_dir / "hidden.npy", np.stack(hidden))
+    write_run_meta(out_dir, job="expa/score", commit=commit,
+                   config={"hf": HF_ID, "layer": LAYER, "file": fname},
+                   extra={"sequences": len(rows), "seconds": round(time.time() - t0)})  # fmt: skip
+    volume.commit()
+    return {"sequences": len(rows), "seconds": round(time.time() - t0)}
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("action", choices=["titles", "knowledge"])
+    p.add_argument("action", choices=["titles", "knowledge", "score"])
     p.add_argument("args", nargs="*")
     a = p.parse_args()
 
@@ -120,7 +179,10 @@ if __name__ == "__main__":
         Path(a.args[0]).write_text(json.dumps(t))
         print(len(t), "titles")
     else:
-        call = fn("knowledge").spawn(a.args[0], git_commit())
+        if a.action == "score":
+            call = fn("score").spawn(a.args[0], a.args[1], git_commit())
+        else:
+            call = fn("knowledge").spawn(a.args[0], git_commit())
         print("spawned", call.object_id)
         while True:
             try:
