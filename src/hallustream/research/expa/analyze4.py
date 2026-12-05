@@ -264,7 +264,7 @@ def holm() -> dict:
     order = sorted((k for k in ps if ps[k] is not None), key=lambda k: ps[k])
     out, stop = {}, False
     for i, k in enumerate(order):
-        lvl = 0.05 / (len(order) - i)
+        lvl = 0.05 / (len(ps) - i)  # the family stays at four even if one is not testable
         rej = (not stop) and ps[k] <= lvl
         stop = stop or not rej
         out[k] = {"p": ps[k], "holm_level": round(lvl, 4), "significant": rej}

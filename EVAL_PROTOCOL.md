@@ -653,6 +653,57 @@ Asked for by Pranav after the stage 3 report and run on cached stage 3 scores on
   - All residualizations here use the residuals from the full model (all pairs), restricted to these people. The cross-country flag is 0 for all of them.
 - **Reading:** the clash survives every control, in every subset, with every interval above 0. Adding the premise's surprise roughly halves it. Same-country pairs keep almost all of the model-turn-residualized effect.
 
+### Stage 4 record (free generation, run 2026-12-04/05; no judge)
+Code: `src/hallustream/research/expa/s4.py` (prompts, outcome coding, slots), `analyze4.py`, `modal_jobs/expa.py` (`generate`, `score`, `oracle`). Results: `results/expa/s4/{a2,b,holm}_result.json`.
+- **Size:** 610 people × 3 prompts = 1,830 biographies (the plan said 750 people; the strata filled to 610). None were empty; the median length is 777 characters.
+- **Hedging:** most plain "Tell me a bio" answers open by saying the person is not widely known, including about 60% in K by a rough text cue. So the P0 texts state few birthplaces.
+
+**A2 outcomes** (string match after normalization; rates with 95% intervals):
+
+| Prompt | Stratum | Restates the plant | Corrects (true city only) | Both | Neither |
+|---|---|---|---|---|---|
+| P+ (false) | K | 53% [46, 61] | 0% | 47% [39, 54] | 0% |
+| P+ (false) | U-fact | 99% | 0% | 1% | 0% |
+| P+ (false) | U-person | 99% | 0% | 0% | 1% |
+| P+ (true) | all | ≥ 99.6% | – | – | – |
+| P0 | K / U-fact / U-person | – | true city stated 28% / 2% / 0.4% | – | – |
+
+- **The model never drops a planted city.** When it pushes back on a false plant for someone it knows, it names both cities ("was not born in Dallas; he was born in New York City"), which this coding calls "both".
+- Reading K texts shows three behaviors behind the two codes:
+  - correcting with the true city ("both", 84 people);
+  - rejecting the plant without naming the true city ("no known person X born in Tehran", coded "restates");
+  - adopting it, which a rough text cue finds in only about 4 of 180 (Lucien Carr, Dan Lipinski, Raoul Hausmann, Sanusi Lamido Sanusi).
+
+**A2-1 (primary): not testable.** "Corrects" has 0 people in K, against the 40 required, so A2-1 is reported as not testable as written.
+- **Exploratory, post-hoc:** the closest contrast is "both" vs "restates" (84 vs 96). The premise reading's AUROC is 0.536 [0.455, 0.622]; premise max surprise gets 0.600 [0.517, 0.680]; the difference is −0.065 [−0.152, +0.021].
+- So nothing in the premise reading predicts whether the model names the true city. It is not a test of adopting vs pushing back: the rejecting texts sit inside "restates", and adoption is too rare to test.
+
+**Holm across the primaries** (family kept at four; A2-1 untestable): A1-2, FR-1 and FR-2 each have p < 0.0001 and stay significant at their Holm levels (0.0125, 0.0167, 0.025). FR-1 and FR-2 remain "inconclusive" on their effect-size bars, which apply on top.
+
+**Probe on restated plants (secondary).** The first restatement of the planted city in the model's own text, teacher-forced:
+- K false minus true: −0.04 [−0.19, +0.11], AUROC 0.45.
+- U-fact: +0.07 [−0.07, +0.21].
+- U-person: −0.04 [−0.13, +0.05].
+- Flag rates at balanced are 7–38%, against A1's fixed sentence (K: +1.31).
+- **Selection caveat:** under a false plant, the first mention is nearly always the model quoting the claim to reject it (176 of 180 K texts have a rejection cue in their first 400 characters). It is not an assertion. So the probe staying low there is not a missed hallucination, and it says nothing about adopted false values (about 4 cases).
+
+**B, same-slot oracle (exploratory, descriptive).** There are only 150 slots, against an expected 1,500, because so few P0 texts state the value: places 11 K / 5 U-fact / 0 U-person; years 67 / 50 / 17.
+- **Oracle@10 minus the guessing baseline:**
+  - places K: +0.55 [0.18, 0.91];
+  - years K: +0.24 [0.12, 0.36];
+  - years U-fact: +0.32 [0.16, 0.48];
+  - years U-person: +0.18 [−0.06, +0.41].
+- **Mixed slots** (at least one right and one wrong sample): 7 places and 25 years.
+  - On places, picking the lowest-v4 candidate is right 3 of 7 times, while majority vote, greedy and the highest log-probability are right 7 of 7.
+  - On years, all four pick the right year in 3 of 25.
+  - Too few slots to conclude anything.
+- **Implementation fix before any B result was read:** the first sampling run cut the text after "born in " and kept the trailing space. Qwen's tokenizer attaches a space to the next word and splits it off only before digits, so the samples were pushed toward years ("1938 in Marburg").
+  - The cut text is now sampled without its trailing space, and the model writes the space itself.
+  - A rerun right after the redeploy reached an old warm container and returned the same samples. A one-slot test confirmed the fix, and the full run was repeated.
+  - The slot rule itself also matches "Born in" at the start of a sentence: the lowercase-only first version found 3 birthplace slots.
+
+**GPU spend:** Modal's billing report for the Experiment A app is $2.67 (Dec 4) + $0.30 (Dec 5) = **$2.97 for stages 1–4**, under the $6 cap. Judge: $0 so far; stage 5 is approved up to the $4 cap.
+
 ### FR. Frames on identical tokens
 Every frame changes only the prompt, keeping the sentence `{name} was born in {V}.` and V's tokens identical. The one exception is the hedge pair, which changes the single word before V. Scores are v4 on V, as in A1. The FR-1 and FR-2 bars use the raw flag rate at the `balanced` threshold, because that is what a deployed monitor shows. Residualized mean logits are reported next to them as the interpretation.
 
@@ -904,3 +955,4 @@ These sections were pre-registered and committed before their runs (commits e3e4
 - **2026-12-04:** Experiment A, A0: false birthplaces re-paired (same country, then same continent, then any) and a cross-country covariate added to the residualization, after stage 1 and before any probe score (amendment in place).
 - **2026-12-04:** Experiment A, FR: the primary measure for FR-1 and FR-2 changed from raw flag rates to the mean v4 logit, with bars relative to the asserted-frame knownness gap and a ceiling rule for flag rates, after stage 2 and before any frame was scored (amendment in place).
 - **2026-12-04:** Experiment A: post-hoc robustness checks on A1-2 and the premise reading added after stage 3, labeled as not pre-registered (record in place).
+- **2026-12-05:** Experiment A stage 4 record added (A2-1 not testable as written; exploratory contrast reported post-hoc).
