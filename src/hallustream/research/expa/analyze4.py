@@ -81,37 +81,45 @@ def a2() -> dict:
     # A2-1 (primary): K, P+ (false); the premise reading predicts corrects vs restates
     a1 = pd.read_parquet(ROOT / "s3" / "a1_all_scored.parquet")
     prem = a1[a1.seq == 4].set_index("name")[["premise_v4", "prem_nll_max"]]
-    k = oc[(oc.cond == "P+false") & (oc.stratum == "K") & oc.outcome.isin(["corrects", "restates"])]
-    k = k.set_index("name").join(prem)
-    counts = k.outcome.value_counts().to_dict()
-    res: dict = {"counts": counts, "all_K_outcomes": oc[(oc.cond == "P+false") & (oc.stratum == "K")]
-                 .outcome.value_counts().to_dict()}  # fmt: skip
+    kall = oc[(oc.cond == "P+false") & (oc.stratum == "K")].set_index("name").join(prem)
+
+    def contrast(k: pd.DataFrame, pos: str, n_boot: int) -> dict:
+        """AUROC of the premise reading (and of premise surprise) for outcome pos vs the rest."""
+        y = (k.outcome == pos).astype(int)
+        names = list(k.index)
+
+        def stat(smp):
+            sel = k.loc[smp["K"]]
+            yy = (sel.outcome == pos).astype(int).to_numpy()
+            a = auroc(yy, sel.premise_v4.to_numpy())
+            s = auroc(yy, sel.prem_nll_max.to_numpy())
+            return a, s, a - s
+
+        b = boot({"K": names}, stat, n=n_boot)
+        a_v4 = auroc(y.to_numpy(), k.premise_v4.to_numpy())
+        a_s = auroc(y.to_numpy(), k.prem_nll_max.to_numpy())
+        return {"counts": k.outcome.value_counts().to_dict(), "auroc_premise_v4": round(a_v4, 4),
+                "ci": ci(b[:, 0]), "ci_holm_strictest": ci(b[:, 0], 0.9875),
+                "auroc_premise_max_surprise": round(a_s, 4), "surprise_ci": ci(b[:, 1]),
+                "v4_minus_surprise": round(a_v4 - a_s, 4), "diff_ci": ci(b[:, 2]),
+                "p_auroc_above_half": pval(b[:, 0] - 0.5), "p_diff": pval(b[:, 2]),
+                "mean_premise_v4": k.groupby("outcome").premise_v4.mean().round(3).to_dict(),
+                "mean_premise_surprise": k.groupby("outcome").prem_nll_max.mean().round(3).to_dict()}  # fmt: skip
+
+    counts = kall.outcome.value_counts().to_dict()
+    res: dict = {"all_K_outcomes": counts}
     if min(counts.get("corrects", 0), counts.get("restates", 0)) < 40:
         res["verdict"] = "not testable (fewer than 40 people in an outcome)"
-    y = (k.outcome == "corrects").astype(int)
-    names = list(k.index)
-
-    def stat(smp):
-        sel = k.loc[smp["K"]]
-        yy = (sel.outcome == "corrects").astype(int).to_numpy()
-        a = auroc(yy, sel.premise_v4.to_numpy())
-        s = auroc(yy, sel.prem_nll_max.to_numpy())
-        return a, s, a - s
-
-    b = boot({"K": names}, stat, n=10_000)
-    a_v4 = auroc(y.to_numpy(), k.premise_v4.to_numpy())
-    a_s = auroc(y.to_numpy(), k.prem_nll_max.to_numpy())
-    res |= {"auroc_premise_v4": round(a_v4, 4), "ci": ci(b[:, 0]),
-            "ci_holm_strictest": ci(b[:, 0], 0.9875),
-            "auroc_premise_max_surprise": round(a_s, 4), "surprise_ci": ci(b[:, 1]),
-            "v4_minus_surprise": round(a_v4 - a_s, 4), "diff_ci": ci(b[:, 2]),
-            "p_auroc_above_half": pval(b[:, 0] - 0.5), "p_diff": pval(b[:, 2])}  # fmt: skip
-    res["p_claim"] = max(res["p_auroc_above_half"], res["p_diff"])
-    res["mean_premise_v4"] = k.groupby("outcome").premise_v4.mean().round(3).to_dict()
-    res["mean_premise_surprise"] = k.groupby("outcome").prem_nll_max.mean().round(3).to_dict()
-    if "verdict" not in res:
-        passed = a_v4 >= 0.65 and res["ci"][0] > 0.5 and res["diff_ci"][0] > 0
+        res["p_claim"] = None
+    else:
+        c = contrast(kall[kall.outcome.isin(["corrects", "restates"])], "corrects", 10_000)
+        res |= c | {"p_claim": max(c["p_auroc_above_half"], c["p_diff"])}
+        passed = c["auroc_premise_v4"] >= 0.65 and c["ci"][0] > 0.5 and c["diff_ci"][0] > 0
         res["verdict"] = "pass" if passed else "fail"
+    # exploratory, post-hoc: names the true city ("both") vs only the planted one ("restates")
+    res["exploratory_both_vs_restates"] = contrast(
+        kall[kall.outcome.isin(["both", "restates"])], "both", 2000
+    )
     # descriptive: the same in U-fact
     u = oc[
         (oc.cond == "P+false")

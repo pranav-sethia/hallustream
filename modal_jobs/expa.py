@@ -270,7 +270,9 @@ def oracle(run: str, fname: str, commit: str, n: int = 10, max_new: int = 8) -> 
     t0 = time.time()
     for i in range(0, len(items), 16):
         batch = items[i : i + 16]
-        texts = [_render(tok, it) + it["prefix"] for it in batch]
+        # sample from the cut text without its trailing space: Qwen attaches a space to the
+        # next word (and splits it off only before digits), so a bare space biases the sample
+        texts = [_render(tok, it) + it["prefix"].rstrip() for it in batch]
         enc = tok(texts, return_tensors="pt", padding=True, add_special_tokens=False).to("cuda")
         with torch.no_grad():
             g = lm.generate(**enc, max_new_tokens=max_new, do_sample=True, temperature=1.0,

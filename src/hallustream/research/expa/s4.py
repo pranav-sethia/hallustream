@@ -140,7 +140,7 @@ def slots(out: list[dict]) -> list[dict]:
 
 def extract(slot: str, cont: str) -> str | None:
     """The value in a sampled continuation, cut at the first comma, period or newline."""
-    c = re.split(r"[,.\n;]", cont, maxsplit=1)[0]
+    c = re.split(r"[,.\n;]", cont.strip(), maxsplit=1)[0]
     if slot == "year":
         m = YEAR4.match(c.strip())
         return m.group(1) if m else None
