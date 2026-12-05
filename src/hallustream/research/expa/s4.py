@@ -28,7 +28,7 @@ CONDS = ("P0", "P+true", "P+false")
 CAP = r"[A-ZÀ-ÖØ-Þ][\w'’\-]*"
 CONNECT = r"(?:de|del|della|di|da|do|dos|la|le|les|el|al|am|an|der|den|im|upon|on|of|sur|en|y)"
 PLACE_RUN = re.compile(rf"{CAP}(?:\s+(?:{CONNECT}\s+)*{CAP})*")
-BORN_IN = re.compile(rf"\bborn in ({CAP}(?:\s+(?:{CONNECT}\s+)*{CAP})*)")
+BORN_IN = re.compile(rf"\b[Bb]orn in ({CAP}(?:\s+(?:{CONNECT}\s+)*{CAP})*)")
 YEAR4 = re.compile(r"(?<!\d)(\d{4})(?!\d)")
 
 
